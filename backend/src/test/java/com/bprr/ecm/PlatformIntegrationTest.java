@@ -96,6 +96,23 @@ class PlatformIntegrationTest extends IntegrationTestBase {
   }
 
   @Test
+  @Order(3)
+  void imagesGetThumbnails() throws Exception {
+    java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(400, 300, java.awt.image.BufferedImage.TYPE_INT_RGB);
+    java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+    javax.imageio.ImageIO.write(img, "png", png);
+    byte[] content = png.toByteArray();
+    Map<?, ?> upload = (Map<?, ?>) post("/api/v1/uploads", alice, Map.of("fileName", "pixel.png", "mimeType", "image/png",
+        "sizeBytes", content.length)).getBody();
+    List<?> parts = (List<?>) post("/api/v1/uploads/" + upload.get("uploadId") + "/parts", alice, Map.of()).getBody();
+    raw.exchange(java.net.URI.create((String) ((Map<?, ?>) parts.get(0)).get("url")), HttpMethod.PUT, new HttpEntity<>(content), Void.class);
+    Map<?, ?> done = (Map<?, ?>) post("/api/v1/uploads/" + upload.get("uploadId") + "/complete", alice, Map.of()).getBody();
+    String imageId = (String) done.get("documentId");
+    await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+        assertThat(get("/api/v1/documents/" + imageId + "/thumbnail", alice).getStatusCode().value()).isEqualTo(200));
+  }
+
+  @Test
   @Order(4)
   void unauthorizedUsersCannotSeeTheDocument() {
     assertThat(get("/api/v1/documents/" + documentId, carol).getStatusCode().value()).isEqualTo(404);

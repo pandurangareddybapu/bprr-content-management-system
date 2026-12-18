@@ -36,7 +36,29 @@ public class SecurityConfig {
 
   public static final String LOCAL_ISSUER = "ecm-local";
 
+  /**
+   * Signed storage URLs (local adapter) are embedded by the web portal for inline
+   * previews, so framing is allowed for the configured web origins only.
+   */
   @Bean
+  @org.springframework.core.annotation.Order(1)
+  SecurityFilterChain storage(HttpSecurity http, EcmProperties props) throws Exception {
+    String ancestors = String.join(" ", props.getCors().getAllowedOrigins());
+    http.securityMatcher("/storage/**")
+        .csrf(csrf -> csrf.disable())
+        .cors(cors -> {})
+        .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .headers(h -> h
+            .frameOptions(f -> f.disable())
+            .contentSecurityPolicy(c -> c.policyDirectives("default-src 'none'; img-src 'self'; media-src 'self'; "
+                + "style-src 'unsafe-inline'; sandbox allow-same-origin; frame-ancestors 'self' " + ancestors))
+            .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
+        .authorizeHttpRequests(a -> a.anyRequest().permitAll());
+    return http.build();
+  }
+
+  @Bean
+  @org.springframework.core.annotation.Order(2)
   SecurityFilterChain api(HttpSecurity http, PrincipalResolver resolver, org.springframework.jdbc.core.JdbcTemplate jdbc,
                          org.springframework.transaction.support.TransactionTemplate tx) throws Exception {
     http
@@ -52,8 +74,6 @@ public class SecurityConfig {
             .requestMatchers("/error").permitAll()
             .requestMatchers("/api/v1/auth/config", "/api/v1/auth/login").permitAll()
             .requestMatchers("/api/v1/public/**").permitAll()
-            // Signed-URL endpoints of the local storage adapter: the HMAC signature is the credential.
-            .requestMatchers("/storage/v1/**").permitAll()
             .requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
             .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
             .requestMatchers("/api/**").authenticated()

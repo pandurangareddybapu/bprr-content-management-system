@@ -75,7 +75,7 @@ public class StorageService {
   public StorageObject register(UUID tenantId, Area area, String key, long size, String contentType, String state) {
     StorageObject o = new StorageObject(Ids.newId(), tenantId, port.providerName(), bucket(area), key, size,
         contentType, state);
-    return objects.save(o);
+    return objects.saveAndFlush(o);
   }
 
   /** Stores a worker-produced derivative (thumbnail, preview, transcoded media). */

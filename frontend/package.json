@@ -1,0 +1,23 @@
+{
+  "name": "ecm-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Web portal, admin console, mobile app and shared packages for the BPRR Enterprise Content Platform",
+  "workspaces": [
+    "packages/*",
+    "apps/web-portal"
+  ],
+  "scripts": {
+    "dev": "turbo run dev --filter=@ecm/web-portal",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "generate:api": "npm run generate -w @ecm/api-client"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "~5.8.3"
+  },
+  "packageManager": "npm@10.9.0"
+}
