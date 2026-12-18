@@ -1,0 +1,72 @@
+# Platform dependencies (PostgreSQL+PgBouncer, Ceph RGW via Rook, OpenSearch, Kafka, Valkey,
+# Keycloak, ClamAV, OPA, OpenBao) are deployed and operated separately; this chart wires to them.
+image:
+  backend: registry.example.com/ecm/backend:1.0.0
+  web: registry.example.com/ecm/web:1.0.0
+  pullPolicy: IfNotPresent
+
+ingress:
+  enabled: true
+  className: apisix
+  host: ecm.example.com
+  tlsSecret: ecm-tls
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+
+# Non-secret configuration. Secrets come from `secrets.existingSecret` (synced from OpenBao,
+# e.g. via External Secrets / Vault Agent) and are never committed.
+config:
+  AUTH_MODE: oidc
+  OIDC_ISSUER_URI: https://sso.example.com/realms/ecm
+  OIDC_AUDIENCE: ecm-web
+  DB_URL: jdbc:postgresql://pgbouncer.data.svc:6432/ecm?prepareThreshold=0
+  STORAGE_PROVIDER: s3
+  S3_ENDPOINT: http://rook-ceph-rgw-ecm.rook-ceph.svc
+  S3_PUBLIC_ENDPOINT: https://objects.example.com
+  EVENTS_PUBLISHER: kafka
+  KAFKA_BOOTSTRAP: ecm-kafka-bootstrap.kafka.svc:9092
+  SEARCH_ENGINE: opensearch
+  OPENSEARCH_URL: https://opensearch.search.svc:9200
+  CLAMAV_ENABLED: "true"
+  CLAMAV_HOST: clamav.security.svc
+  OPA_URL: http://opa.security.svc:8181/v1/data/ecm/authz
+  CACHE_TYPE: redis
+  VALKEY_HOST: valkey.data.svc
+  PUBLIC_BASE_URL: https://ecm.example.com
+  WEB_BASE_URL: https://ecm.example.com
+  CORS_ORIGINS: https://ecm.example.com
+  SEED_DEMO_DATA: "false"
+  TRACING_SAMPLING: "0.05"
+  OTLP_TRACING_ENDPOINT: http://otel-collector.observability.svc:4318/v1/traces
+
+secrets:
+  existingSecret: ecm-secrets   # keys: DB_PASSWORD, S3_ACCESS_KEY, S3_SECRET_KEY, STORAGE_SIGNING_SECRET, OPENSEARCH_PASSWORD
+
+api:
+  replicas: 3
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { memory: 2Gi }
+  autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 20, targetCPUUtilizationPercentage: 65 }
+
+# Independent worker pools (consumer groups) sized per workload profile.
+workerPools:
+  - name: general
+    consumers: processing-orchestrator,security-scan-worker,extraction-worker,search-index-worker,search-projection
+    replicas: 2
+    resources: { requests: { cpu: "1", memory: 2Gi }, limits: { memory: 4Gi } }
+  - name: ocr
+    consumers: ocr-worker
+    replicas: 2
+    resources: { requests: { cpu: "2", memory: 2Gi }, limits: { memory: 4Gi } }
+  - name: media
+    consumers: media-worker
+    replicas: 2
+    resources: { requests: { cpu: "2", memory: 3Gi }, limits: { memory: 6Gi } }
+
+web:
+  replicas: 2
+  resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
+
+networkPolicy:
+  enabled: true

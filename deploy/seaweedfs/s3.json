@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "ecm",
+      "credentials": [{ "accessKey": "ecm", "secretKey": "ecm-secret-change-me" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

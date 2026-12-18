@@ -1,0 +1,32 @@
+{{- range .Values.workerPools }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-worker-{{ .name }}
+  labels: {{- include "ecm.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  replicas: {{ .replicas }}
+  selector:
+    matchLabels: { app.kubernetes.io/name: ecm-worker-{{ .name }}, app.kubernetes.io/instance: {{ $.Release.Name }} }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: ecm-worker-{{ .name }}, app.kubernetes.io/instance: {{ $.Release.Name }}, ecm/role: worker }
+    spec:
+      {{- include "ecm.podSecurity" $ | nindent 6 }}
+      containers:
+        - name: worker
+          image: {{ $.Values.image.backend }}
+          {{- include "ecm.containerSecurity" $ | nindent 10 }}
+          {{- include "ecm.backendEnv" $ | nindent 10 }}
+          env:
+            - { name: EVENTS_CONSUME, value: "true" }
+            - { name: EVENTS_CONSUMERS, value: {{ .consumers | quote }} }
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /actuator/health/readiness, port: http }, periodSeconds: 15 }
+          livenessProbe: { httpGet: { path: /actuator/health/liveness, port: http }, initialDelaySeconds: 60, periodSeconds: 30 }
+          resources: {{- toYaml .resources | nindent 12 }}
+          volumeMounts: [{ name: scratch, mountPath: /tmp }]
+      volumes: [{ name: scratch, emptyDir: { sizeLimit: 20Gi } }]
+{{- end }}
