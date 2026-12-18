@@ -121,6 +121,8 @@ ecm:
       secret-key: ${S3_SECRET_KEY:ecm-secret}
   events:
     publisher: ${EVENTS_PUBLISHER:local}
+    consume: ${EVENTS_CONSUME:true}
+    consumers: ${EVENTS_CONSUMERS:}
   search:
     engine: ${SEARCH_ENGINE:postgres}
     opensearch-url: ${OPENSEARCH_URL:http://localhost:9200}

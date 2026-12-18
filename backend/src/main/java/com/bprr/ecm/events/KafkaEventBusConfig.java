@@ -46,7 +46,11 @@ public class KafkaEventBusConfig {
                                         KafkaTemplate<String, String> template, EcmProperties props) {
     String prefix = props.getEvents().getTopicPrefix();
     List<ConcurrentMessageListenerContainer<String, String>> containers = new ArrayList<>();
+    EcmProperties.Events cfg = props.getEvents();
     for (EventHandler handler : dispatcher.handlers()) {
+      if (!cfg.isConsume() || (!cfg.getConsumers().isEmpty() && !cfg.getConsumers().contains(handler.consumerName()))) {
+        continue;
+      }
       String[] topics = handler.topics().stream().map(t -> prefix + t).toArray(String[]::new);
       ContainerProperties cp = new ContainerProperties(topics);
       cp.setGroupId("ecm-" + handler.consumerName());

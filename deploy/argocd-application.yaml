@@ -1,0 +1,18 @@
+# GitOps deployment (Argo CD). One Application per environment/site; values files carry site specifics.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ecm-platform-prod-primary
+  namespace: argocd
+spec:
+  project: ecm
+  source:
+    repoURL: https://github.com/pandurangareddybapu/bprr-content-managment-system.git
+    targetRevision: main
+    path: deploy/helm/ecm-platform
+    helm:
+      valueFiles: [values.yaml]
+  destination: { server: https://kubernetes.default.svc, namespace: ecm }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]

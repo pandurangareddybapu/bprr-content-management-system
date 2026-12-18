@@ -139,6 +139,14 @@ public class EcmProperties {
     private long relayIntervalMs = 500;
     private String topicPrefix = "";
     private int consumerThreads = 4;
+    private boolean consume = true;
+    private List<String> consumers = new ArrayList<>();
+    /** false on API-only pods: they publish events but run no consumers. */
+    public boolean isConsume() { return consume; }
+    public void setConsume(boolean consume) { this.consume = consume; }
+    /** Consumer names to run on this pod (empty = all), e.g. ocr-worker,media-worker for a dedicated pool. */
+    public List<String> getConsumers() { return consumers; }
+    public void setConsumers(List<String> consumers) { this.consumers = consumers; }
     public String getPublisher() { return publisher; }
     public void setPublisher(String publisher) { this.publisher = publisher; }
     public int getRelayBatchSize() { return relayBatchSize; }

@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "BPRR Content",
+    "slug": "bprr-content",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "scheme": "bprrcontent",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.bprr.ecm" },
+    "android": { "package": "com.bprr.ecm" },
+    "extra": { "apiBaseUrl": "http://10.0.2.2:8080" }
+  }
+}

@@ -1,0 +1,44 @@
+# Edge routing: TLS terminates in front of APISIX in production (cert-manager / load balancer).
+upstreams:
+  - id: backend
+    type: roundrobin
+    nodes: { "backend:8080": 1 }
+    timeout: { connect: 5, send: 300, read: 300 }
+  - id: web
+    type: roundrobin
+    nodes: { "web:8080": 1 }
+
+routes:
+  - id: auth
+    uri: /api/v1/auth/*
+    upstream_id: backend
+    plugins:
+      request-id: { header_name: X-Correlation-ID, include_in_response: true }
+      limit-req: { rate: 5, burst: 10, key: remote_addr, rejected_code: 429 }
+
+  - id: public-shares
+    uri: /api/v1/public/*
+    upstream_id: backend
+    plugins:
+      limit-req: { rate: 10, burst: 20, key: remote_addr, rejected_code: 429 }
+
+  - id: api
+    uri: /api/*
+    upstream_id: backend
+    plugins:
+      request-id: { header_name: X-Correlation-ID, include_in_response: true }
+      limit-count: { count: 6000, time_window: 60, key_type: var, key: remote_addr, rejected_code: 429, policy: local }
+
+  - id: storage
+    uri: /storage/*
+    upstream_id: backend
+
+  - id: openapi
+    uris: [/v3/api-docs, /v3/api-docs/*, /swagger-ui.html, /swagger-ui/*]
+    upstream_id: backend
+
+  - id: web
+    uri: /*
+    priority: -1
+    upstream_id: web
+#END
