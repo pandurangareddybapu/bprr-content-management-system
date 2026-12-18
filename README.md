@@ -1,2 +1,2 @@
-# bprr-java-case-outbound-service
-bprr-java-case-outbound-service
+# bprr-enterprise-content-platform
+bprr-enterprise-content-platform
