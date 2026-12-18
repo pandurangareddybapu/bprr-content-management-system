@@ -1,0 +1,137 @@
+spring:
+  application:
+    name: ecm-platform
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ecm}
+    username: ${DB_USER:ecm}
+    password: ${DB_PASSWORD:ecm}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:30}
+      minimum-idle: 4
+      connection-timeout: 10000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+  servlet:
+    multipart:
+      enabled: false
+  data:
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+  cache:
+    type: ${CACHE_TYPE:simple}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      enable-auto-commit: false
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  health:
+    redis:
+      enabled: false
+    mail:
+      enabled: false
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING:0.0}
+  otlp:
+    tracing:
+      endpoint: ${OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+  metrics:
+    tags:
+      application: ecm-platform
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      opa:
+        sliding-window-size: 20
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{correlationId:-},%X{tenantId:-}]"
+  level:
+    org.apache.pdfbox: WARN
+    org.apache.fontbox: WARN
+    org.apache.tika: WARN
+
+ecm:
+  public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
+  web-base-url: ${WEB_BASE_URL:http://localhost:5173}
+  security:
+    mode: ${AUTH_MODE:local}
+    jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+    issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/ecm}
+    jwk-set-uri: ${OIDC_JWK_SET_URI:}
+    audience: ${OIDC_AUDIENCE:}
+    oidc-client-id: ${OIDC_CLIENT_ID:ecm-web}
+  storage:
+    provider: ${STORAGE_PROVIDER:local}
+    local-root: ${STORAGE_LOCAL_ROOT:./data/objects}
+    signing-secret: ${STORAGE_SIGNING_SECRET:dev-only-storage-secret-0123456789abcdef}
+    s3:
+      endpoint: ${S3_ENDPOINT:http://localhost:8333}
+      public-endpoint: ${S3_PUBLIC_ENDPOINT:}
+      region: ${S3_REGION:us-east-1}
+      access-key: ${S3_ACCESS_KEY:ecm}
+      secret-key: ${S3_SECRET_KEY:ecm-secret}
+  events:
+    publisher: ${EVENTS_PUBLISHER:local}
+  search:
+    engine: ${SEARCH_ENGINE:postgres}
+    opensearch-url: ${OPENSEARCH_URL:http://localhost:9200}
+  processing:
+    clamav-enabled: ${CLAMAV_ENABLED:false}
+    clamav-host: ${CLAMAV_HOST:localhost}
+    retry-base-delay: ${PROCESSING_RETRY_BASE_DELAY:5s}
+  policy:
+    opa-url: ${OPA_URL:}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:4173,http://localhost:8081}
+  seed:
+    enabled: ${SEED_DEMO_DATA:true}
+    admin-password: ${SEED_ADMIN_PASSWORD:admin123}
